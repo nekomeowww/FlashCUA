@@ -12,6 +12,11 @@
 /tools/*
 !/tools/*.py
 !/tools/*.sh
+!/tools/owl/
+/tools/owl/*
+!/tools/owl/build.sh
+!/tools/owl/direct.rs
+!/tools/owl/button-delay.patch
 !/tools/overlays.json
 !/tools/requirements*.txt
 !/tests/

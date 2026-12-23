@@ -1,0 +1,31 @@
+diff --git a/crates/auv-driver-linux-x11/src/session.rs b/crates/auv-driver-linux-x11/src/session.rs
+index f5837d44..d26f5c03 100644
+--- a/crates/auv-driver-linux-x11/src/session.rs
++++ b/crates/auv-driver-linux-x11/src/session.rs
+@@ -91,0 +92,14 @@ pub(crate) fn open() -> DriverResult<X11DriverSession> {
++impl crate::X11Driver {
++  /// Opens an X11 session with no XTEST delay before mouse button presses or
++  /// releases. This also affects drags and wheel events on all session clones.
++  /// Use only with applications that accept back-to-back button events.
++  /// Explicit intervals between repeated clicks still apply.
++  pub fn open_local_without_button_delay(&self) -> DriverResult<X11DriverSession> {
++    let session = open()?;
++    // Enigo 0.6.1 calls this a keypress delay, but its `src/linux/x11rb.rs`
++    // passes it to XTEST for both button edges in `Mouse::button`.
++    session.lock_input()?.set_delay(0);
++    Ok(session)
++  }
++}
++
+@@ -137,0 +152,11 @@ mod tests {
++  use auv_driver_common::Driver;
++
++  #[test]
++  #[ignore = "requires isolated Xvfb"]
++  fn disabling_button_delay_is_scoped_to_one_session() {
++    let ordinary = crate::X11Driver.open_local().unwrap();
++    let fast = crate::X11Driver.open_local_without_button_delay().unwrap();
++    assert_eq!(fast.clone().lock_input().unwrap().delay(), 0);
++    assert_eq!(ordinary.lock_input().unwrap().delay(), Settings::default().linux_delay);
++  }
++
