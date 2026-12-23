@@ -13,7 +13,7 @@ Tested with Linux x86-64, Python 3.13.9, PyTorch 2.10.0 cu130, matching torchvis
 Build with an [AUV](https://github.com/moeru-ai/auv) checkout containing e7b6af19. The script patches a temporary archive and installs ./direct. Supply ./auv with X11 MCP support for the recorded arm only.
 
 ```sh
-tools/owl/build.sh /path/to/auv
+bash tools/owl/build.sh /path/to/auv
 python live/test_owl_local.py
 OWL_TEST_DISPLAY=1 OMP_NUM_THREADS=2 xvfb-run -a -s '-screen 0 1920x1080x24 -nolisten tcp' \
   python live/bench_owl.py 768x448 recorded direct fast gpu
@@ -33,3 +33,16 @@ Each arm starts from the same seed and discards three warmups. Set OWL_SEED and 
 | gpu | Same as fast | CUDA resize and patch packing, dimensions divisible by 32 |
 
 Zero delay affects both button edges. Test app compatibility before opting in. CPU and GPU resizing can differ at pixel boundaries. Recheck hit rate when changing resolution.
+
+## RTX 3090 probe
+
+Single GPU on a shared Kubernetes node, GUI-Owl 1.5 2B Instruct BF16, 1920×1080 Xvfb. Run with OWL_SEED=421 OWL_TRIALS=100 and arguments `768x448 gpu recorded`. These are sequential arms with the same 100 draws, including repeated target positions. Time excludes model loading, graph capture and display rendering.
+
+| Path | Hits | Median | P95 |
+| --- | ---: | ---: | ---: |
+| MCP with recording | 100/100 | 272.05 ms | 298.98 ms |
+| GPU preprocessing and low-delay direct AUV | 100/100 | 202.56 ms | 212.13 ms |
+
+The measured x86-64 helper used AUV e7b6af19 with Enigo delay set at session construction. The small helper included here uses the equivalent session method and was checked separately on Linux arm64. The recorded control used AUV 0.0.34. The direct path gives up durable run recording. No speedup over upstream FlashCUA is inferred.
+
+On a separate 30-target sweep, GPU preprocessing at 768×448 hit 30/30. At 512×288 it hit 25/30 on each of two repetitions of the same sequence despite a lower pooled median of 167.09 ms. Small targets can be sensitive to input resolution.
